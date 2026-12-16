@@ -87,7 +87,7 @@ module CrossDoc
 
         # ordered list was broken up, so change the start of after_parent
         if after_parent.is_a?(CrossDoc::Node) && after_parent.tag&.downcase == 'ol' && before_parent.tag&.downcase == 'ol'
-          after_parent.start = before_parent.children.count + before_parent.start - 1 # -1 for seemingly phantom list item
+          after_parent.start = before_parent.children.count + (before_parent.start || 1)
         end
 
         after_parent = after_node
