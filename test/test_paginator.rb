@@ -87,7 +87,7 @@ class TestPaginator < Minitest::Test
 
       CrossDoc::Paginator.new(num_levels: 6).run doc
 
-      doc.pages.map { it.children.first.start }
+      doc.pages.map { _1.children.first.start }
     end
 
     assert_equal([[nil, 19, 37], [nil, 19, 37]], results)
