@@ -1,13 +1,12 @@
+# frozen_string_literal: true
+
 require 'crossdoc/builder'
 require_relative 'test_helper'
 
 class TestPaginator < Minitest::Test
-  def setup
-    @builder = CrossDoc::Builder.new(page_margin: '1.0in')
-  end
-
   def test_overflow
-    @builder.page do |page|
+    builder = CrossDoc::Builder.new(page_margin: '1.0in')
+    builder.page do |page|
       page.div do |content|
         content.node 'p' do |paragraph|
           paragraph.default_font size: 12, color: '#000000'
@@ -44,7 +43,7 @@ class TestPaginator < Minitest::Test
       end
     end
 
-    doc = @builder.to_doc
+    doc = builder.to_doc
     write_doc doc, 'pagination', paginate: 3
 
     # Paginator should split the document into 3 pages:
@@ -52,5 +51,45 @@ class TestPaginator < Minitest::Test
     # 2. paragraph 3
     # 3. paragraph 4
     assert_equal(3, doc.pages.length)
+  end
+
+  def test_ordered_list_numbering_continues_across_pages
+    # 45 items of 40px on 720px pages: 18 items per page
+    results = [nil, 'P'].map do |child_tag|
+      items = 45.times.map do |index|
+        child = { tag: child_tag || 'TEXT', text: "Item #{index + 1}" }
+        child[:box] = { x: 0, y: 0, width: 500, height: 40 } if child_tag
+        { tag: 'LI',
+          box: { x: 0,
+                 y: index * 40,
+                 width: 500,
+                 height: 40 },
+          children: [child] }
+      end
+      list =
+        { tag: 'OL',
+          list_style: 'decimal',
+          box: { x: 0,
+                 y: 0,
+                 width: 540,
+                 height: 1800 },
+          children: items }
+      doc = CrossDoc::Document.new(
+        page_width: 612,
+        page_height: 792,
+        page_margin:
+        { top: 36,
+          right: 36,
+          bottom: 36,
+          left: 36 },
+        pages: [{ children: [list] }]
+      )
+
+      CrossDoc::Paginator.new(num_levels: 6).run doc
+
+      doc.pages.map { _1.children.first.start }
+    end
+
+    assert_equal([[nil, 19, 37], [nil, 19, 37]], results)
   end
 end
